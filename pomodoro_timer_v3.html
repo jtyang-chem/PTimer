@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pomodoro Timer</title>
+<style>
+body{margin:0;background:#121212;color:#eee;font-family:Arial;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.card{background:#1d1d1d;padding:28px;border-radius:18px;width:430px;max-width:94%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#date{font-size:12px;color:#999}h1{font-size:16px;color:#888;font-weight:400}#status{font-size:34px;font-weight:700;margin:8px}#timer{font-size:92px;font-weight:700}.over{color:#7dd3fc}
+.row{display:flex;gap:10px}.row>div{flex:1}input{width:100%;padding:8px;background:#2a2a2a;color:#fff;border:1px solid #444;border-radius:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}button{padding:12px;background:#333;color:#fff;border:0;border-radius:8px;cursor:pointer}
+</style></head><body><div class=card>
+<div id=date></div><h1>Pomodoro Timer</h1><div id=status></div><div id=timer></div>
+<div class=row><div>Work<input id=work type=number value=25 min=1></div><div>Break<input id=brk type=number value=5 min=1></div></div>
+<div class=grid><button onclick="start()">▶ Start</button><button id=pbtn onclick="toggle()">⏸ Pause</button><button onclick="resetTimer()">🔄 Reset</button><button onclick="completeSession()">✅ Complete</button></div>
+<p>🍅 Today: <span id=count>0</span></p></div>
+<script>
+date.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+let mode="work",running=false,endTime=null,interval=null,paused=25*60,tom=0;
+function f(s){s=Math.abs(s);let m=Math.floor(s/60),x=s%60;return String(m).padStart(2,"0")+":"+String(x).padStart(2,"0")}
+function beep(){let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.2)}
+function renderStatic(){timer.textContent=f(paused);timer.className="";status.textContent=mode=="work"?"🍅 Focus":"☕ Break";document.title=(mode=="work"?"🍅 Focus ":"☕ Break ")+f(paused)}
+function render(){
+ let d=Math.floor((endTime-Date.now())/1000),over=d<0,r=over?-d:d;
+ timer.textContent=(over?"+":"")+f(r);timer.className=over?"over":"";
+ status.textContent=mode=="work"?(over?"⏰ Focus Overtime":"🍅 Focus"):(over?"⏰ Break Overtime":"☕ Break");
+ document.title=status.textContent+" "+(over?("+"+f(r)):f(r));
+ paused=over?-r:r;
+}
+function tick(){render()}
+function start(){if(running)return;running=true;if(!endTime)endTime=Date.now()+paused*1000;interval=setInterval(tick,250);render()}
+function pause(){running=false;clearInterval(interval);endTime=Date.now()+paused*1000;}
+function toggle(){if(running){pause();pbtn.textContent="▶ Resume"}else{start();pbtn.textContent="⏸ Pause"}}
+function resetTimer(){pause();mode="work";paused=work.value*60;endTime=null;renderStatic();pbtn.textContent="⏸ Pause"}
+function completeSession(){pause();if(mode=="work"){mode="break";paused=brk.value*60}else{mode="work";paused=work.value*60;count.textContent=++tom}endTime=null;start();pbtn.textContent="⏸ Pause";beep()}
+work.onchange=()=>{if(!running&&mode=="work"){paused=work.value*60;renderStatic()}};
+brk.onchange=()=>{if(!running&&mode=="break"){paused=brk.value*60;renderStatic()}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&running)render()});
+renderStatic();
+</script></body></html>
